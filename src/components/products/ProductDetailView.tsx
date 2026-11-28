@@ -332,7 +332,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                           自行配珠
                         </span>
                         <span className="mt-2 flex-1 text-sm leading-relaxed text-white/70">
-                          自己選珠、排順序與目標，下單後由晶刻串製。
+                          選手圍、點珠填滿一圈，預覽調整後下單，由晶刻依序串製（固定售價）。
                         </span>
                         <span className="mt-5 inline-flex items-center justify-center rounded-lg bg-amber-glow/90 py-3.5 text-base font-medium tracking-wider text-void transition group-hover:bg-amber-glow">
                           開始自行配珠

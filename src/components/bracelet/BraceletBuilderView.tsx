@@ -77,6 +77,7 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
   const [requestOfficialReview, setRequestOfficialReview] = useState(false)
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null)
   const [beadsRestocking, setBeadsRestocking] = useState(false)
+  const [showAdvanced, setShowAdvanced] = useState(false)
   const dragFromRef = useRef<number | null>(null)
   /** 加珠時鎖住視窗捲動，並把珠序列表捲到最新一顆 */
   const lockScrollYRef = useRef<number | null>(null)
@@ -141,6 +142,26 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
     [wristSize, selected]
   )
 
+  const canAddBeads = Boolean(wristSize)
+  const canCheckout = !soldOut && fit.status === 'ok'
+  const checkoutHint = useMemo(() => {
+    if (soldOut) return '此商品目前無法下單'
+    if (!wristSize) return '請先選擇淨手圍'
+    if (fit.status === 'empty') return '請點選珠材加入手串'
+    if (fit.status === 'need_wrist') return '請選擇實際淨手圍（勿用手圍未定）後再結帳'
+    if (fit.status === 'short') {
+      return fit.suggestAdd > 0
+        ? `還差約 ${fit.suggestAdd} 顆才合身，請繼續加珠`
+        : '串長偏短，請再加珠或改選較大咪數'
+    }
+    if (fit.status === 'long') {
+      return fit.suggestRemove > 0
+        ? `建議拿掉約 ${fit.suggestRemove} 顆後再結帳`
+        : '串長偏長，請減少珠數或改選較小咪數'
+    }
+    return null
+  }, [soldOut, wristSize, fit])
+
   const toggleGoalElement = (el: FiveElement) => {
     setGoalElements((prev) =>
       prev.includes(el) ? prev.filter((x) => x !== el) : [...prev, el]
@@ -154,6 +175,13 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
   }
 
   const addBead = (bead: BraceletBead, size: BeadSizeCategory) => {
+    if (!wristSize) {
+      setSizeError('請先選擇淨手圍，再點珠加入')
+      setFeedback('請先選擇淨手圍')
+      window.setTimeout(() => setFeedback(null), 2200)
+      return
+    }
+    setSizeError(null)
     const root = document.scrollingElement ?? document.documentElement
     lockScrollYRef.current = root.scrollTop
     setSelected((prev) => [...prev, toConfigBead(bead, size)])
@@ -239,6 +267,11 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
       setFeedback('請至少加入一顆珠材')
       return
     }
+    if (fit.status !== 'ok') {
+      setFeedback(checkoutHint || '請調整珠數至合身後再下單')
+      window.setTimeout(() => setFeedback(null), 2800)
+      return
+    }
     setSizeError(null)
     const config: BraceletConfig = {
       wrist_size: wristSize,
@@ -263,7 +296,7 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
 
   return (
     <div className="min-h-screen pt-24 pb-16">
-      <div className="mx-auto max-w-5xl min-w-0 overflow-x-clip px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl min-w-0 overflow-x-clip px-4 sm:px-6">
         <Link
           to={productDetailPath(product)}
           className="inline-flex items-center gap-2 text-sm text-white/50 transition hover:text-amber-glow"
@@ -278,35 +311,30 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
             自行配珠
           </h1>
           <p className="mt-2 text-sm text-white/55">
-            {product.name} · 固定售價 · 出貨時由晶刻依序評估水晶等級並串製
+            {product.name} · 固定售價 · 出貨時由晶刻依你排的順序串製
           </p>
           <div className="mt-3">
             <ProductPriceDisplay product={product} variant="detail" />
           </div>
-
-          <div className="mt-5 rounded-lg border border-amber-glow/30 bg-amber-glow/5 p-4">
-            <p className="text-base font-medium text-amber-glow">五行僅供參考</p>
-            <p className="mt-2 text-sm leading-relaxed text-white/65">
-              此頁的五行與功效提示為規則型參考，非個人命盤精準配置。若需要更準確，可返回商品頁改選「官方配珠」，或在下方勾選請官方協助確認你的配置。
-            </p>
+          <p className="mt-2 text-xs text-white/40">
+            價格為商品固定售價，不依珠材加減。需要更精準配置可
             <Link
               to={productDetailPath(product)}
-              className="mt-3 inline-block text-sm text-amber-glow/90 underline-offset-2 hover:underline"
+              className="mx-1 text-amber-glow/90 underline-offset-2 hover:underline"
             >
               改選官方配珠
             </Link>
-          </div>
+            。
+          </p>
 
           {beadsRestocking && <BeadsRestockingNotice className="mt-4" />}
-
           <BeadsFitAdjustNotice className="mt-4" />
-
           {soldOut && (
             <p className="mt-4 text-sm text-white/40">此商品目前無法下單，僅供預覽配置。</p>
           )}
 
-          <section className="mt-8 space-y-3">
-            <h2 className="text-sm tracking-wider text-amber-glow/80">1. 淨手圍</h2>
+          <section className="mt-6 space-y-3">
+            <h2 className="text-sm tracking-wider text-amber-glow/80">1. 先選淨手圍</h2>
             <BraceletSizePicker
               value={wristSize}
               onChange={(size) => {
@@ -316,93 +344,51 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
             />
             {sizeError && <p className="text-xs text-red-300/90">{sizeError}</p>}
             <p className="text-xs text-white/40">
-              參考珠數（純 8mm）：{beadHint.label}
+              建議珠數（以 8mm 估算）：{beadHint.label}
             </p>
-            {selected.length > 0 && (
-              <p
-                className={`text-xs ${
-                  fit.status === 'short' || fit.status === 'long'
-                    ? 'text-amber-200/90'
-                    : fit.status === 'ok'
-                      ? 'text-emerald-300/80'
-                      : 'text-white/45'
-                }`}
-              >
-                依目前咪數：{fit.headline}
-              </p>
-            )}
           </section>
 
-          <section className="mt-8 space-y-3">
-            <h2 className="text-sm tracking-wider text-amber-glow/80">
-              2. 想加強的五行（僅供參考，可不選）
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {FIVE_ELEMENTS.map((el) => {
-                const on = goalElements.includes(el)
-                return (
+          {/* 左預覽固定、右選珠捲動：減少上下來回滑 */}
+          <div className="mt-8 grid min-w-0 items-start gap-6 lg:grid-cols-2 [overflow-anchor:none]">
+            <aside className="sticky top-20 z-10 max-h-[calc(100dvh-5.5rem)] min-w-0 max-w-full space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-void/95 p-3 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md sm:p-4 lg:top-24">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm tracking-wider text-amber-glow/80">
+                    手串預覽
+                  </h2>
+                  <p className="mt-0.5 text-xs text-white/40">
+                    已選 {selected.length} 顆
+                    {wristSize
+                      ? ` · 建議約 ${beadHint.min}–${beadHint.max}`
+                      : ' · 請先選手圍'}
+                  </p>
+                </div>
+                {selected.length > 0 && (
                   <button
-                    key={el}
                     type="button"
-                    onClick={() => toggleGoalElement(el)}
-                    className={`rounded-full border px-3 py-1.5 text-sm transition ${
-                      on
-                        ? 'border-amber-glow/60 bg-amber-glow/20 text-amber-glow'
-                        : 'border-white/15 text-white/55 hover:border-amber-glow/35'
-                    }`}
+                    onClick={clearSelected}
+                    className="inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-xs text-white/55 transition hover:border-rose-300/40 hover:text-rose-200"
                   >
-                    {el}
+                    <Eraser className="h-3.5 w-3.5" />
+                    清空
                   </button>
-                )
-              })}
-            </div>
-          </section>
+                )}
+              </div>
 
-          <section className="mt-6 space-y-3">
-            <h2 className="text-sm tracking-wider text-amber-glow/80">
-              3. 想加強的功效（僅供參考，可不選）
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {EFFICACY_TAGS.map((tag) => {
-                const on = goalEfficacy.includes(tag)
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleGoalEfficacy(tag)}
-                    className={`rounded-full border px-3 py-1.5 text-xs transition ${
-                      on
-                        ? 'border-violet-400/50 bg-violet-400/15 text-violet-200'
-                        : 'border-white/15 text-white/55 hover:border-violet-400/30'
-                    }`}
-                  >
-                    {tag}
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-
-          <section className="mt-8 grid min-w-0 gap-6 lg:grid-cols-2 [overflow-anchor:none]">
-            <div className="min-w-0 max-w-full [overflow-anchor:none]">
-              <h2 className="text-sm tracking-wider text-amber-glow/80">
-                4. 預覽與平衡提示（僅供參考）
-              </h2>
-              <div className="mt-3 min-w-0 max-w-full">
+              <div className="min-w-0 max-w-full">
                 <BraceletBeadPreview
                   beads={selected}
                   onReorder={(next) => setSelected(next)}
                   onRemoveAt={removeAt}
                   onDuplicateAt={duplicateAt}
                   onClear={clearSelected}
+                  showStrip={false}
                 />
               </div>
-              <div className="mt-4 rounded-lg border border-white/10 bg-black/25 p-4">
-                <p className="text-xs tracking-wider text-white/45">
-                  手圍合身估算 · 依顆數＋咪數
-                </p>
+
+              <div className="rounded-lg border border-white/10 bg-black/30 px-3 py-2.5">
                 <p
-                  className={`mt-1 text-base ${
+                  className={`text-sm ${
                     fit.status === 'short' || fit.status === 'long'
                       ? 'text-amber-200'
                       : fit.status === 'ok'
@@ -412,307 +398,371 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
                 >
                   {fit.headline}
                 </p>
-                <p className="mt-1 text-sm text-white/55">{fit.detail}</p>
+                <p className="mt-0.5 text-xs text-white/50">{fit.detail}</p>
                 {(fit.suggestAdd > 0 || fit.suggestRemove > 0) && (
-                  <p className="mt-2 text-sm text-white/70">
+                  <p className="mt-1 text-xs text-white/65">
                     {fit.suggestAdd > 0
-                      ? `建議新增約 ${fit.suggestAdd} 顆（或改選較大咪數）`
-                      : `建議減少約 ${fit.suggestRemove} 顆（或改選較小咪數）`}
+                      ? `建議再加約 ${fit.suggestAdd} 顆`
+                      : `建議拿掉約 ${fit.suggestRemove} 顆`}
                   </p>
                 )}
-                <p className="mt-3 text-xs leading-relaxed text-white/45">
-                  最終串製時，晶刻會依手圍適當增減水晶或補隔珠，以確保佩戴合手。
-                </p>
               </div>
-              <div className="mt-4 rounded-lg border border-white/10 bg-black/25 p-4">
-                <p className="text-xs tracking-wider text-white/45">
-                  參考提示 · 非命盤精算
-                </p>
-                <p className="mt-1 text-base text-amber-glow">{balance.headline}</p>
-                <p className="mt-1 text-sm text-white/55">
-                  目前 {balance.total} 珠
-                  {wristSize ? ` · 8mm 參考 ${beadHint.min}–${beadHint.max} 顆` : ''}
-                </p>
-                <ul className="mt-3 grid grid-cols-5 gap-2 text-center text-sm">
-                  {balance.rows.map((row) => (
-                    <li key={row.element}>
-                      <p
-                        className={
-                          row.status === 'weak'
-                            ? 'text-rose-300'
-                            : row.status === 'strong'
-                              ? 'text-amber-200'
-                              : 'text-white/70'
-                        }
-                      >
-                        {row.element}
-                      </p>
-                      <p className="text-white/45">{row.count}</p>
-                    </li>
-                  ))}
-                </ul>
-                {(balance.efficacyMatched.length > 0 ||
-                  balance.efficacyMissing.length > 0) && (
-                  <div className="mt-3 space-y-1.5 text-sm">
-                    {balance.efficacyMatched.length > 0 && (
-                      <p className="text-emerald-300/90">
-                        已覆蓋：{balance.efficacyMatched.join('、')}
-                      </p>
-                    )}
-                    {balance.efficacyMissing.length > 0 && (
-                      <p className="text-rose-300/90">
-                        尚未覆蓋：{balance.efficacyMissing.join('、')}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
 
-            <div className="flex min-h-0 min-w-0 max-w-full flex-col [overflow-anchor:none]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm tracking-wider text-amber-glow/80">
-                  已選珠序（串製順序）
-                  {selected.length > 0 ? (
-                    <span className="ml-2 font-sans text-xs tracking-normal text-white/40">
-                      {selected.length} 顆
-                    </span>
-                  ) : null}
-                </h2>
-                {selected.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearSelected}
-                    className="inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-xs text-white/55 transition hover:border-rose-300/40 hover:text-rose-200"
-                  >
-                    <Eraser className="h-3.5 w-3.5" />
-                    清除全部
-                  </button>
-                )}
-              </div>
-              <p className="mt-1 text-sm text-white/45">
-                點選圓盤珠子後出現＋／－；拖曳或列表握把可調順序
-              </p>
-              {/* 固定高度：加珠只在框內捲動，不撐高整頁 */}
-              <div
-                ref={selectedListRef}
-                className="mt-3 h-[280px] overflow-y-auto overscroll-contain rounded-lg border border-white/10 bg-black/20 p-2 [overflow-anchor:none]"
-              >
-                {selected.length === 0 ? (
-                  <p className="flex h-full items-center justify-center text-sm text-white/40">
-                    尚未選珠
-                  </p>
-                ) : (
-                  <ol className="space-y-2 pr-0.5">
-                    {selected.map((bead, index) => {
-                      const px = BEAD_SIZE_DISPLAY_PX[bead.size] ?? 40
-                      const isDragging = draggingIndex === index
-                      return (
-                        <li
-                          key={`${bead.bead_id}-${bead.size}-${index}`}
-                          data-bead-index={index}
-                          className={`flex items-center gap-2 rounded border p-2 transition ${
-                            isDragging
-                              ? 'border-amber-glow/50 bg-amber-glow/10 opacity-90 shadow-lg'
-                              : 'border-white/10 bg-black/25'
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            aria-label={`拖曳調整第 ${index + 1} 顆順序`}
-                            onPointerDown={(e) => onDragHandlePointerDown(e, index)}
-                            onPointerMove={onDragHandlePointerMove}
-                            onPointerUp={onDragHandlePointerUp}
-                            onPointerCancel={onDragHandlePointerUp}
-                            className="touch-none cursor-grab rounded border border-white/10 p-1.5 text-white/50 active:cursor-grabbing hover:border-amber-glow/40 hover:text-amber-glow"
-                          >
-                            <GripVertical className="h-4 w-4" />
-                          </button>
-                          <span className="w-6 shrink-0 text-center text-xs text-white/35">
-                            {index + 1}
-                          </span>
-                          <BeadThumb
-                            imageUrl={bead.image_url}
-                            name={bead.name}
-                            elements={bead.elements}
-                            sizePx={Math.min(px, 44)}
-                            className="pointer-events-none"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm text-white">{bead.name}</p>
-                            <p className="text-xs text-white/40">
-                              {formatBeadElements(bead.elements)}
-                              {' · '}
-                              {formatBeadSizeLabel(bead.size)}
-                              {bead.efficacy_tags.length > 0
-                                ? ` · ${bead.efficacy_tags.join('、')}`
-                                : ''}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            aria-label="移除"
-                            onClick={() => removeAt(index)}
-                            className="shrink-0 rounded border border-white/10 p-1.5 text-white/50 hover:text-rose-300"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <section className="mt-8">
-            <h2 className="text-sm tracking-wider text-amber-glow/80">5. 選擇珠材加入</h2>
-
-            <label className="relative mt-3 block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
-              <input
-                type="search"
-                value={beadSearch}
-                onChange={(e) => setBeadSearch(e.target.value)}
-                placeholder="搜尋珠材名稱…"
-                className="w-full rounded-lg border border-white/15 bg-black/30 py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35"
-              />
-            </label>
-
-            <div className="mt-4 space-y-3">
               <div>
-                <p className="mb-1.5 text-xs text-white/40">五行</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setFilterElement('全部')}
-                    className={`rounded-full border px-2.5 py-1 text-xs ${
-                      filterElement === '全部'
-                        ? 'border-amber-glow/50 text-amber-glow'
-                        : 'border-white/15 text-white/45'
-                    }`}
-                  >
-                    全部
-                  </button>
-                  {FIVE_ELEMENTS.map((el) => (
+                <p className="text-xs text-white/40">
+                  珠序 · 點圓盤可＋／－，列表可拖曳調序
+                </p>
+                <div
+                  ref={selectedListRef}
+                  className="mt-2 max-h-[min(28vh,220px)] overflow-y-auto overscroll-contain rounded-lg border border-white/10 bg-black/25 p-2 [overflow-anchor:none] lg:max-h-[240px]"
+                >
+                  {selected.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-white/40">
+                      點珠材加入，預覽會即時更新
+                    </p>
+                  ) : (
+                    <ol className="space-y-1.5">
+                      {selected.map((bead, index) => {
+                        const px = BEAD_SIZE_DISPLAY_PX[bead.size] ?? 40
+                        const isDragging = draggingIndex === index
+                        return (
+                          <li
+                            key={`${bead.bead_id}-${bead.size}-${index}`}
+                            data-bead-index={index}
+                            className={`flex items-center gap-1.5 rounded border p-1.5 transition ${
+                              isDragging
+                                ? 'border-amber-glow/50 bg-amber-glow/10 opacity-90'
+                                : 'border-white/10 bg-black/25'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              aria-label={`拖曳調整第 ${index + 1} 顆順序`}
+                              onPointerDown={(e) => onDragHandlePointerDown(e, index)}
+                              onPointerMove={onDragHandlePointerMove}
+                              onPointerUp={onDragHandlePointerUp}
+                              onPointerCancel={onDragHandlePointerUp}
+                              className="touch-none cursor-grab rounded border border-white/10 p-1 text-white/50 active:cursor-grabbing hover:text-amber-glow"
+                            >
+                              <GripVertical className="h-3.5 w-3.5" />
+                            </button>
+                            <span className="w-5 shrink-0 text-center text-[11px] text-white/35">
+                              {index + 1}
+                            </span>
+                            <BeadThumb
+                              imageUrl={bead.image_url}
+                              name={bead.name}
+                              elements={bead.elements}
+                              sizePx={Math.min(px, 36)}
+                              className="pointer-events-none"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs text-white">{bead.name}</p>
+                              <p className="truncate text-[11px] text-white/40">
+                                {formatBeadSizeLabel(bead.size)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label="移除"
+                              onClick={() => removeAt(index)}
+                              className="shrink-0 rounded border border-white/10 p-1 text-white/50 hover:text-rose-300"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+                </div>
+              </div>
+            </aside>
+
+            <section className="min-w-0 [overflow-anchor:none]">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-sm tracking-wider text-amber-glow/80">
+                    2. 點珠子放進圈
+                  </h2>
+                  <p className="mt-1 text-xs text-white/40">
+                    點一下即加入左側預覽
+                    {!canAddBeads ? ' · 請先選手圍' : ''}
+                  </p>
+                </div>
+              </div>
+
+              {!canAddBeads && (
+                <p className="mt-3 rounded-lg border border-amber-glow/25 bg-amber-glow/5 px-3 py-2 text-sm text-amber-100/90">
+                  先確認手圍，再點珠子。
+                </p>
+              )}
+
+              <label className="relative mt-3 block">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+                <input
+                  type="search"
+                  value={beadSearch}
+                  onChange={(e) => setBeadSearch(e.target.value)}
+                  placeholder="搜尋珠材名稱…"
+                  className="w-full rounded-lg border border-white/15 bg-black/30 py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35"
+                />
+              </label>
+
+              <div className="mt-4 space-y-3">
+                <div>
+                  <p className="mb-1.5 text-xs text-white/40">五行</p>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={el}
                       type="button"
-                      onClick={() => setFilterElement(el)}
+                      onClick={() => setFilterElement('全部')}
                       className={`rounded-full border px-2.5 py-1 text-xs ${
-                        filterElement === el
+                        filterElement === '全部'
                           ? 'border-amber-glow/50 text-amber-glow'
                           : 'border-white/15 text-white/45'
                       }`}
                     >
-                      {el}
+                      全部
                     </button>
-                  ))}
+                    {FIVE_ELEMENTS.map((el) => (
+                      <button
+                        key={el}
+                        type="button"
+                        onClick={() => setFilterElement(el)}
+                        className={`rounded-full border px-2.5 py-1 text-xs ${
+                          filterElement === el
+                            ? 'border-amber-glow/50 text-amber-glow'
+                            : 'border-white/15 text-white/45'
+                        }`}
+                      >
+                        {el}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <p className="mb-1.5 text-xs text-white/40">顏色</p>
-                <div className="overflow-x-auto pb-1">
-                  <CrystalColorFilter
-                    activeColorId={filterColorId}
-                    onSelect={setFilterColorId}
-                  />
+                <div>
+                  <p className="mb-1.5 text-xs text-white/40">顏色</p>
+                  <div className="overflow-x-auto pb-1">
+                    <CrystalColorFilter
+                      activeColorId={filterColorId}
+                      onSelect={setFilterColorId}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <p className="mb-1.5 text-xs text-white/40">功效</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setFilterEfficacy('全部')}
-                    className={`rounded-full border px-2.5 py-1 text-xs ${
-                      filterEfficacy === '全部'
-                        ? 'border-violet-400/50 text-violet-200'
-                        : 'border-white/15 text-white/45'
-                    }`}
-                  >
-                    全部
-                  </button>
-                  {EFFICACY_TAGS.map((tag) => (
+                <div>
+                  <p className="mb-1.5 text-xs text-white/40">功效</p>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={tag}
                       type="button"
-                      onClick={() => setFilterEfficacy(tag)}
+                      onClick={() => setFilterEfficacy('全部')}
                       className={`rounded-full border px-2.5 py-1 text-xs ${
-                        filterEfficacy === tag
+                        filterEfficacy === '全部'
                           ? 'border-violet-400/50 text-violet-200'
                           : 'border-white/15 text-white/45'
                       }`}
                     >
-                      {tag}
+                      全部
                     </button>
-                  ))}
+                    {EFFICACY_TAGS.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setFilterEfficacy(tag)}
+                        className={`rounded-full border px-2.5 py-1 text-xs ${
+                          filterEfficacy === tag
+                            ? 'border-violet-400/50 text-violet-200'
+                            : 'border-white/15 text-white/45'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {loading ? (
-              <p className="mt-4 text-sm text-white/40">載入珠材中…</p>
-            ) : loadError ? (
-              <p className="mt-4 text-sm text-red-300/80">{loadError}</p>
-            ) : filteredCatalog.length === 0 ? (
-              <p className="mt-4 text-sm text-white/40">
-                {catalog.length === 0
-                  ? '尚無可選珠材，請稍後再試或聯絡晶刻。'
-                  : '沒有符合篩選／搜尋的珠材，請調整條件。'}
-              </p>
-            ) : (
-              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                {filteredCatalog.map((bead) => {
-                  const previewSize = bead.sizes[0] ?? '7-9'
-                  const px = BEAD_SIZE_DISPLAY_PX[previewSize]
-                  return (
-                    <li
-                      key={bead.id}
-                      className="rounded-lg border border-white/10 bg-black/25 p-3"
-                    >
-                      {bead.image_url || bead.elements ? (
-                        <div className="mx-auto w-fit">
-                          <BeadThumb
-                            imageUrl={bead.image_url}
-                            name={bead.name}
-                            elements={bead.elements}
-                            sizePx={Math.max(36, px)}
-                          />
+              {loading ? (
+                <p className="mt-4 text-sm text-white/40">載入珠材中…</p>
+              ) : loadError ? (
+                <p className="mt-4 text-sm text-red-300/80">{loadError}</p>
+              ) : filteredCatalog.length === 0 ? (
+                <p className="mt-4 text-sm text-white/40">
+                  {catalog.length === 0
+                    ? '尚無可選珠材，請稍後再試或聯絡晶刻。'
+                    : '沒有符合篩選／搜尋的珠材，請調整條件。'}
+                </p>
+              ) : (
+                <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                  {filteredCatalog.map((bead) => {
+                    const previewSize = bead.sizes[0] ?? '7-9'
+                    const px = BEAD_SIZE_DISPLAY_PX[previewSize]
+                    return (
+                      <li
+                        key={bead.id}
+                        className="rounded-lg border border-white/10 bg-black/25 p-3"
+                      >
+                        {bead.image_url || bead.elements ? (
+                          <div className="mx-auto w-fit">
+                            <BeadThumb
+                              imageUrl={bead.image_url}
+                              name={bead.name}
+                              elements={bead.elements}
+                              sizePx={Math.max(36, px)}
+                            />
+                          </div>
+                        ) : null}
+                        <p className="mt-2 truncate text-center text-sm text-white">
+                          {bead.name}
+                        </p>
+                        <p className="mt-0.5 text-center text-xs text-white/40">
+                          {formatBeadElements(bead.elements)}
+                          {bead.efficacy_tags[0] ? ` · ${bead.efficacy_tags[0]}` : ''}
+                        </p>
+                        <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                          {bead.sizes.map((size) => (
+                            <button
+                              key={size}
+                              type="button"
+                              disabled={!canAddBeads}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => addBead(bead, size)}
+                              className="rounded-full border border-amber-glow/35 bg-amber-glow/10 px-2.5 py-1 text-xs text-amber-glow transition hover:bg-amber-glow/20 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              加入 {BEAD_SIZE_LABELS[size]}
+                            </button>
+                          ))}
                         </div>
-                      ) : null}
-                      <p className="mt-2 truncate text-center text-sm text-white">
-                        {bead.name}
-                      </p>
-                      <p className="mt-0.5 text-center text-xs text-white/40">
-                        {formatBeadElements(bead.elements)}
-                        {bead.efficacy_tags[0] ? ` · ${bead.efficacy_tags[0]}` : ''}
-                      </p>
-                      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                        {bead.sizes.map((size) => (
-                          <button
-                            key={size}
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => addBead(bead, size)}
-                            className="rounded-full border border-amber-glow/35 bg-amber-glow/10 px-2.5 py-1 text-xs text-amber-glow transition hover:bg-amber-glow/20"
-                          >
-                            加入 {BEAD_SIZE_LABELS[size]}
-                          </button>
-                        ))}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <section className="mt-8">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="flex w-full items-center justify-between rounded-lg border border-white/15 bg-black/20 px-4 py-3 text-left text-sm text-white/70 transition hover:border-amber-glow/35"
+              aria-expanded={showAdvanced}
+            >
+              <span>進階參考：五行／功效目標（可不選）</span>
+              <span className="text-xs text-white/40">
+                {showAdvanced ? '收合' : '展開'}
+              </span>
+            </button>
+            {showAdvanced && (
+              <div className="mt-4 space-y-5 rounded-lg border border-white/10 bg-black/20 p-4">
+                <p className="text-xs leading-relaxed text-white/45">
+                  以下為規則型參考，非個人命盤精準配置。需要更準確可改選官方配珠，或勾選下方請官方協助確認。
+                </p>
+                <div className="space-y-3">
+                  <h3 className="text-xs tracking-wider text-amber-glow/80">
+                    想加強的五行
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {FIVE_ELEMENTS.map((el) => {
+                      const on = goalElements.includes(el)
+                      return (
+                        <button
+                          key={el}
+                          type="button"
+                          onClick={() => toggleGoalElement(el)}
+                          className={`rounded-full border px-3 py-1.5 text-sm transition ${
+                            on
+                              ? 'border-amber-glow/60 bg-amber-glow/20 text-amber-glow'
+                              : 'border-white/15 text-white/55 hover:border-amber-glow/35'
+                          }`}
+                        >
+                          {el}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <h3 className="text-xs tracking-wider text-amber-glow/80">
+                    想加強的功效
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {EFFICACY_TAGS.map((tag) => {
+                      const on = goalEfficacy.includes(tag)
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleGoalEfficacy(tag)}
+                          className={`rounded-full border px-3 py-1.5 text-xs transition ${
+                            on
+                              ? 'border-violet-400/50 bg-violet-400/15 text-violet-200'
+                              : 'border-white/15 text-white/55 hover:border-violet-400/30'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-white/10 bg-black/25 p-4">
+                  <p className="text-xs tracking-wider text-white/45">
+                    參考提示 · 非命盤精算
+                  </p>
+                  <p className="mt-1 text-base text-amber-glow">{balance.headline}</p>
+                  <p className="mt-1 text-sm text-white/55">
+                    目前 {balance.total} 珠
+                    {wristSize
+                      ? ` · 8mm 參考 ${beadHint.min}–${beadHint.max} 顆`
+                      : ''}
+                  </p>
+                  <ul className="mt-3 grid grid-cols-5 gap-2 text-center text-sm">
+                    {balance.rows.map((row) => (
+                      <li key={row.element}>
+                        <p
+                          className={
+                            row.status === 'weak'
+                              ? 'text-rose-300'
+                              : row.status === 'strong'
+                                ? 'text-amber-200'
+                                : 'text-white/70'
+                          }
+                        >
+                          {row.element}
+                        </p>
+                        <p className="text-white/45">{row.count}</p>
+                      </li>
+                    ))}
+                  </ul>
+                  {(balance.efficacyMatched.length > 0 ||
+                    balance.efficacyMissing.length > 0) && (
+                    <div className="mt-3 space-y-1.5 text-sm">
+                      {balance.efficacyMatched.length > 0 && (
+                        <p className="text-emerald-300/90">
+                          已覆蓋：{balance.efficacyMatched.join('、')}
+                        </p>
+                      )}
+                      {balance.efficacyMissing.length > 0 && (
+                        <p className="text-rose-300/90">
+                          尚未覆蓋：{balance.efficacyMissing.join('、')}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </section>
 
           {feedback && (
-            <p className="mt-6 text-sm text-emerald-400" role="status">
+            <p
+              className={`mt-6 text-sm ${
+                feedback.includes('已加入') ? 'text-emerald-400' : 'text-amber-200'
+              }`}
+              role="status"
+            >
               {feedback}
             </p>
           )}
@@ -729,27 +779,37 @@ export function BraceletBuilderView({ product }: BraceletBuilderViewProps) {
                 下單後請官方協助確認配置是否準確
               </span>
               <span className="mt-1.5 block text-sm leading-relaxed text-white/50">
-                勾選後，晶刻會在串製前檢視你的珠序與目標，必要時可與你溝通調整（五行仍僅供參考）
+                勾選後，晶刻會在串製前檢視你的珠序，必要時可與你溝通調整
               </span>
             </span>
           </label>
 
           {!soldOut && (
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => handleAddToCart(false)}
-                className="flex-1 rounded-lg border border-amber-glow/50 bg-amber-glow/10 py-4 text-sm tracking-[0.15em] text-amber-glow transition hover:bg-amber-glow/20"
-              >
-                加入購物車 · NT$ {getProductSalePrice(product)}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAddToCart(true)}
-                className="flex-1 rounded-lg bg-amber-glow/90 py-4 text-sm font-medium tracking-[0.15em] text-void transition hover:bg-amber-glow"
-              >
-                立即結帳
-              </button>
+            <div className="mt-6 space-y-3">
+              {checkoutHint && (
+                <p className="text-sm text-amber-200/90">{checkoutHint}</p>
+              )}
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={!canCheckout}
+                  onClick={() => handleAddToCart(false)}
+                  className="flex-1 rounded-lg border border-amber-glow/50 bg-amber-glow/10 py-4 text-sm tracking-[0.15em] text-amber-glow transition hover:bg-amber-glow/20 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  加入購物車 · NT$ {getProductSalePrice(product)}
+                </button>
+                <button
+                  type="button"
+                  disabled={!canCheckout}
+                  onClick={() => handleAddToCart(true)}
+                  className="flex-1 rounded-lg bg-amber-glow/90 py-4 text-sm font-medium tracking-[0.15em] text-void transition hover:bg-amber-glow disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  立即結帳
+                </button>
+              </div>
+              <p className="text-center text-xs text-white/35">
+                合身後才能下單 · 固定售價不隨珠材變動
+              </p>
             </div>
           )}
         </GlassPanel>
