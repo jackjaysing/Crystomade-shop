@@ -1,4 +1,4 @@
-/** 前台自行配珠：暫時鎖定（改 true 即可緊急關閉） */
-export const BRACELET_SELF_CONFIG_LOCKED = false
+/** 前台自行配珠：暫時鎖定（改 false 即可重新開放） */
+export const BRACELET_SELF_CONFIG_LOCKED = true
 
 export const BRACELET_SELF_CONFIG_LOCKED_MESSAGE = '該功能優化中'
