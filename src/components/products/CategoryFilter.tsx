@@ -4,6 +4,8 @@ import {
   PRODUCT_CATEGORIES,
   type StorefrontSectionId,
 } from '../../constants/categories'
+import { NewArrivalsBadge } from './NewArrivalsBadge'
+import { SaleSectionBadge } from './SaleSectionBadge'
 
 interface CategoryFilterProps {
   activeCategory: StorefrontSectionId | null
@@ -38,13 +40,19 @@ export function CategoryFilter({
           key={cat.id}
           type="button"
           onClick={() => onSelect(cat.id)}
-          className={`rounded-full border px-5 py-2 text-sm tracking-wide transition ${
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-5 py-2 text-sm tracking-wide transition ${
             activeCategory === cat.id
               ? 'border-amber-glow/60 bg-amber-glow/10 text-amber-glow'
               : 'border-white/10 text-white/50 hover:border-white/30 hover:text-white/80'
           }`}
         >
           {cat.label}
+          {cat.id === CAMPAIGN_SECTION_ID && (
+            <SaleSectionBadge variant="filter" />
+          )}
+          {cat.id === NEW_ARRIVALS_SECTION_ID && (
+            <NewArrivalsBadge variant="filter" />
+          )}
         </button>
       ))}
     </div>

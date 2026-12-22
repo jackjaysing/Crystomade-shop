@@ -17,6 +17,8 @@ import {
 
 import { getBraceletStyleLabel } from '../../constants/braceletStyles'
 import {
+  CAMPAIGN_SECTION_ID,
+  NEW_ARRIVALS_SECTION_ID,
   getStorefrontSectionLabel,
   isVirtualStorefrontSection,
   type StorefrontSectionId,
@@ -31,6 +33,8 @@ import { useRegisterProductsCarousel } from '../../contexts/ProductsListSessionC
 import { subscribeProductsListReset } from '../../lib/productsListReset'
 import type { BraceletStyle, Product, ProductCategory } from '../../lib/types'
 import { BraceletStyleFilter } from './BraceletStyleFilter'
+import { NewArrivalsBadge } from './NewArrivalsBadge'
+import { SaleSectionBadge } from './SaleSectionBadge'
 import { ProductSubcategoryFilter } from './ProductSubcategoryFilter'
 import { ProductCard } from './ProductCard'
 
@@ -636,6 +640,8 @@ export const CategoryProductRow = forwardRef<HTMLElement, CategoryProductRowProp
             <h2 className="font-display text-2xl text-white md:text-3xl">
               {getStorefrontSectionLabel(category)}
             </h2>
+            {category === CAMPAIGN_SECTION_ID && <SaleSectionBadge />}
+            {category === NEW_ARRIVALS_SECTION_ID && <NewArrivalsBadge />}
             {category === '手串' && onBraceletStyleSelect && (
               <div className="max-w-full overflow-x-auto no-scrollbar">
                 <BraceletStyleFilter
