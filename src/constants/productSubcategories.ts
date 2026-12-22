@@ -11,6 +11,7 @@ export const ACCESSORY_SUBCATEGORIES = [
   { id: '手排', label: '手排' },
   { id: '墜鍊', label: '墜鍊' },
   { id: '戒指', label: '戒指' },
+  { id: '生活', label: '生活' },
 ] as const satisfies readonly SubcategoryOption[]
 
 /** 擺件細項 */
