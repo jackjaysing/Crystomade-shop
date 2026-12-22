@@ -20,7 +20,7 @@ export const ORNAMENT_SUBCATEGORIES = [
   { id: '貔貅', label: '貔貅' },
   { id: '原礦', label: '原礦' },
   { id: '晶盆', label: '晶盆' },
-  { id: '其他', label: '其他' },
+  { id: '豆丁', label: '豆丁' },
 ] as const satisfies readonly SubcategoryOption[]
 
 /** 礦石細項 */
@@ -45,7 +45,7 @@ const ORNAMENT_IDS = new Set<string>(ORNAMENT_SUBCATEGORIES.map((s) => s.id))
 const MINERAL_IDS = new Set<string>(MINERAL_SUBCATEGORIES.map((s) => s.id))
 
 export const DEFAULT_ACCESSORY_SUBCATEGORY: AccessorySubcategory = '手鐲'
-export const DEFAULT_ORNAMENT_SUBCATEGORY: OrnamentSubcategory = '其他'
+export const DEFAULT_ORNAMENT_SUBCATEGORY: OrnamentSubcategory = '豆丁'
 export const DEFAULT_MINERAL_SUBCATEGORY: MineralSubcategory = '原石'
 
 export function getSubcategoriesForCategory(
@@ -63,6 +63,7 @@ export function parseSubcategory(
 ): ProductSubcategory | null {
   const s = String(value ?? '').trim()
   if (category === '配飾' && ACCESSORY_IDS.has(s)) return s as AccessorySubcategory
+  if (category === '擺件' && s === '其他') return '豆丁'
   if (category === '擺件' && ORNAMENT_IDS.has(s)) return s as OrnamentSubcategory
   if (category === '礦石' && MINERAL_IDS.has(s)) return s as MineralSubcategory
   return null

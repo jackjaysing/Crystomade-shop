@@ -1,5 +1,8 @@
 import type { ProductSortMode } from './sortProducts'
-import type { ProductSubcategory } from '../constants/productSubcategories'
+import {
+  parseSubcategory,
+  type ProductSubcategory,
+} from '../constants/productSubcategories'
 import {
   CAMPAIGN_SECTION_ID,
   NEW_ARRIVALS_SECTION_ID,
@@ -64,7 +67,10 @@ export function loadProductsListSession(): ProductsListSessionState | null {
       activeCategory: parsed.activeCategory ?? null,
       activeBraceletStyle: parsed.activeBraceletStyle ?? null,
       activeAccessorySubcategory: parsed.activeAccessorySubcategory ?? null,
-      activeOrnamentSubcategory: parsed.activeOrnamentSubcategory ?? null,
+      activeOrnamentSubcategory: parseSubcategory(
+        parsed.activeOrnamentSubcategory,
+        '擺件'
+      ),
       activeMineralSubcategory: parsed.activeMineralSubcategory ?? null,
       activeFilterId: parsed.activeFilterId ?? null,
       activeCrystalColorId: parsed.activeCrystalColorId ?? null,
