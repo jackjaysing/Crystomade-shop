@@ -2,6 +2,7 @@ import type { ProductSortMode } from './sortProducts'
 import type { ProductSubcategory } from '../constants/productSubcategories'
 import {
   CAMPAIGN_SECTION_ID,
+  NEW_ARRIVALS_SECTION_ID,
   type StorefrontSectionId,
 } from '../constants/categories'
 import type { BraceletStyle } from './types'
@@ -85,6 +86,7 @@ function normalizeCarouselScrollLeft(
 
   const categories: StorefrontSectionId[] = [
     CAMPAIGN_SECTION_ID,
+    NEW_ARRIVALS_SECTION_ID,
     '手串',
     '配飾',
     '擺件',

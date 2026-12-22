@@ -62,6 +62,7 @@ function toEditForm(product: Product): ProductEditData {
     })),
     is_hot: product.is_hot,
     in_campaign: product.in_campaign,
+    in_new_arrivals: product.in_new_arrivals,
     requires_courier: product.requires_courier,
     is_quick_add: product.is_quick_add,
     is_studio_available: product.is_studio_available,
@@ -387,7 +388,19 @@ export function ProductEditModal({
               }
               className="rounded border-white/20 bg-void"
             />
-            顯示於活動（前台第一區「活動」專區）
+            顯示於活動（前台「活動」專區）
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70">
+            <input
+              type="checkbox"
+              checked={form.in_new_arrivals}
+              onChange={(e) =>
+                setForm({ ...form, in_new_arrivals: e.target.checked })
+              }
+              className="rounded border-white/20 bg-void"
+            />
+            顯示於新上架（前台「新上架」專區）
           </label>
 
           <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70">

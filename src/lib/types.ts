@@ -87,6 +87,8 @@ export interface Product {
   is_hot: boolean
   /** 顯示於前台「活動」專區（仍保留原品類） */
   in_campaign: boolean
+  /** 顯示於前台「新上架」專區（仍保留原品類） */
+  in_new_arrivals: boolean
   /** 不可超商取件，須走宅配 */
   requires_courier: boolean
   /** 購物車快捷加購推薦 */
@@ -477,6 +479,8 @@ export interface ProductFormData {
   is_hot: boolean
   /** 顯示於前台「活動」專區 */
   in_campaign: boolean
+  /** 顯示於前台「新上架」專區 */
+  in_new_arrivals: boolean
   /** 不可超商取件，須走宅配 */
   requires_courier: boolean
   /** 推薦加購（購物車快捷區） */
@@ -597,6 +601,8 @@ export interface ProductEditData {
   is_hot: boolean
   /** 顯示於前台「活動」專區 */
   in_campaign: boolean
+  /** 顯示於前台「新上架」專區 */
+  in_new_arrivals: boolean
   /** 不可超商取件，須走宅配 */
   requires_courier: boolean
   /** 推薦加購（購物車快捷區） */

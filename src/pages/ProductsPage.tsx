@@ -7,7 +7,7 @@ import { loadPendingProductsListRestore } from '../lib/productsListSession'
 
 import { TAG_FILTERS } from '../constants/tags'
 
-import { CAMPAIGN_SECTION_ID, PRODUCT_CATEGORIES, type StorefrontSectionId } from '../constants/categories'
+import { CAMPAIGN_SECTION_ID, NEW_ARRIVALS_SECTION_ID, PRODUCT_CATEGORIES, type StorefrontSectionId } from '../constants/categories'
 import {
   ACCESSORY_SUBCATEGORIES,
   MINERAL_SUBCATEGORIES,
@@ -346,6 +346,14 @@ export function ProductsPage() {
 
   )
 
+  const newArrivalProducts = useMemo(
+
+    () => filteredProducts.filter((product) => product.in_new_arrivals),
+
+    [filteredProducts]
+
+  )
+
 
 
   const categoriesToShow = useMemo(
@@ -364,19 +372,13 @@ export function ProductsPage() {
 
 
 
-  const visibleCategories = useMemo(
-
-    () =>
-
-      campaignProducts.length > 0
-
-        ? [CAMPAIGN_SECTION_ID, ...categoriesToShow]
-
-        : categoriesToShow,
-
-    [campaignProducts.length, categoriesToShow]
-
-  )
+  const visibleCategories = useMemo(() => {
+    const sections: StorefrontSectionId[] = []
+    if (campaignProducts.length > 0) sections.push(CAMPAIGN_SECTION_ID)
+    if (newArrivalProducts.length > 0) sections.push(NEW_ARRIVALS_SECTION_ID)
+    sections.push(...categoriesToShow)
+    return sections
+  }, [campaignProducts.length, newArrivalProducts.length, categoriesToShow])
 
 
 
@@ -525,6 +527,8 @@ export function ProductsPage() {
               onSelect={scrollToCategory}
 
               showCampaign={campaignProducts.length > 0}
+
+              showNewArrivals={newArrivalProducts.length > 0}
 
             />
 
@@ -746,6 +750,8 @@ export function ProductsPage() {
           <CategoryProductSections
 
             campaignProducts={campaignProducts}
+
+            newArrivalProducts={newArrivalProducts}
 
             productsByCategory={productsByCategory}
 

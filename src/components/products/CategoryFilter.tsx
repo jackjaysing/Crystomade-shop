@@ -1,5 +1,6 @@
 import {
   CAMPAIGN_SECTION_ID,
+  NEW_ARRIVALS_SECTION_ID,
   PRODUCT_CATEGORIES,
   type StorefrontSectionId,
 } from '../../constants/categories'
@@ -9,17 +10,23 @@ interface CategoryFilterProps {
   onSelect: (category: StorefrontSectionId) => void
   /** 有活動商品時才顯示「活動」導覽 */
   showCampaign?: boolean
+  /** 有新上架商品時才顯示「新上架」導覽 */
+  showNewArrivals?: boolean
 }
 
-/** 品類導覽：點擊捲動至對應橫向商品列（活動置頂） */
+/** 品類導覽：點擊捲動至對應橫向商品列（活動、新上架置頂） */
 export function CategoryFilter({
   activeCategory,
   onSelect,
   showCampaign = false,
+  showNewArrivals = false,
 }: CategoryFilterProps) {
   const items: { id: StorefrontSectionId; label: string }[] = [
     ...(showCampaign
       ? [{ id: CAMPAIGN_SECTION_ID, label: CAMPAIGN_SECTION_ID }]
+      : []),
+    ...(showNewArrivals
+      ? [{ id: NEW_ARRIVALS_SECTION_ID, label: NEW_ARRIVALS_SECTION_ID }]
       : []),
     ...PRODUCT_CATEGORIES,
   ]

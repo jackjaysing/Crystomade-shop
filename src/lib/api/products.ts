@@ -188,7 +188,7 @@ const PRODUCTS_CACHE_MS = 60_000
 let storefrontProductsCache: { data: Product[]; at: number } | null = null
 
 function isMissingOptionalProductColumn(message: string): boolean {
-  return /is_studio_available|is_private_custom|studio_location|in_campaign|requires_courier|42703|column/i.test(
+  return /is_studio_available|is_private_custom|studio_location|in_campaign|in_new_arrivals|requires_courier|42703|column/i.test(
     message
   )
 }
@@ -450,6 +450,7 @@ export async function createProduct(
     status: 'available' as const,
     is_hot: form.is_hot,
     in_campaign: form.in_campaign,
+    in_new_arrivals: form.in_new_arrivals,
     requires_courier: form.requires_courier,
     is_quick_add: form.is_quick_add,
     is_studio_available: form.is_studio_available,
@@ -472,6 +473,7 @@ export async function createProduct(
         is_private_custom: _omitPrivate,
         studio_location: _omitStudioLocation,
         in_campaign: _omitCampaign,
+        in_new_arrivals: _omitNewArrivals,
         requires_courier: _omitCourier,
         ...fallbackPayload
       } = payload
@@ -568,6 +570,7 @@ export async function updateProduct(
     status,
     is_hot: form.is_hot,
     in_campaign: form.in_campaign,
+    in_new_arrivals: form.in_new_arrivals,
     requires_courier: form.requires_courier,
     is_quick_add: form.is_quick_add,
     is_studio_available: form.is_studio_available,
@@ -590,6 +593,7 @@ export async function updateProduct(
         is_private_custom: _omitPrivate,
         studio_location: _omitStudioLocation,
         in_campaign: _omitCampaign,
+        in_new_arrivals: _omitNewArrivals,
         requires_courier: _omitCourier,
         ...fallbackPayload
       } = payload

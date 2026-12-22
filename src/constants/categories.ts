@@ -5,8 +5,23 @@ import { getSubcategoryLabel } from './productSubcategories'
 /** 前台虛擬專區：活動（由 in_campaign 驅動，非 DB 品類） */
 export const CAMPAIGN_SECTION_ID = '活動' as const
 
+/** 前台虛擬專區：新上架（由 in_new_arrivals 驅動，非 DB 品類） */
+export const NEW_ARRIVALS_SECTION_ID = '新上架' as const
+
 /** 前台橫向區塊／品類導覽 id */
-export type StorefrontSectionId = ProductCategory | typeof CAMPAIGN_SECTION_ID
+export type StorefrontSectionId =
+  | ProductCategory
+  | typeof CAMPAIGN_SECTION_ID
+  | typeof NEW_ARRIVALS_SECTION_ID
+
+/** 活動／新上架為虛擬專區，不套用細項分類 */
+export function isVirtualStorefrontSection(
+  sectionId: StorefrontSectionId
+): boolean {
+  return (
+    sectionId === CAMPAIGN_SECTION_ID || sectionId === NEW_ARRIVALS_SECTION_ID
+  )
+}
 
 /** 商品品類選項 */
 export interface CategoryOption {
@@ -27,9 +42,10 @@ export function getCategoryLabel(category: ProductCategory): string {
   return PRODUCT_CATEGORIES.find((c) => c.id === category)?.label ?? category
 }
 
-/** 前台區塊標題（含活動專區） */
+/** 前台區塊標題（含活動／新上架專區） */
 export function getStorefrontSectionLabel(sectionId: StorefrontSectionId): string {
   if (sectionId === CAMPAIGN_SECTION_ID) return CAMPAIGN_SECTION_ID
+  if (sectionId === NEW_ARRIVALS_SECTION_ID) return NEW_ARRIVALS_SECTION_ID
   return getCategoryLabel(sectionId)
 }
 

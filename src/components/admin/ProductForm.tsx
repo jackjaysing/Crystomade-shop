@@ -45,6 +45,7 @@ const initialForm: ProductFormData = {
   variants: [],
   is_hot: false,
   in_campaign: false,
+  in_new_arrivals: false,
   requires_courier: false,
   is_quick_add: false,
   is_studio_available: false,
@@ -306,7 +307,19 @@ export function ProductForm({ open, onClose, onCreated }: ProductFormProps) {
             }
             className="rounded border-white/20 bg-void"
           />
-          顯示於活動（前台第一區「活動」專區）
+          顯示於活動（前台「活動」專區）
+        </label>
+
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70">
+          <input
+            type="checkbox"
+            checked={form.in_new_arrivals}
+            onChange={(e) =>
+              setForm({ ...form, in_new_arrivals: e.target.checked })
+            }
+            className="rounded border-white/20 bg-void"
+          />
+          顯示於新上架（前台「新上架」專區）
         </label>
 
         <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70">

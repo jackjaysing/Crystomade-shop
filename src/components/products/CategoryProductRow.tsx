@@ -17,8 +17,8 @@ import {
 
 import { getBraceletStyleLabel } from '../../constants/braceletStyles'
 import {
-  CAMPAIGN_SECTION_ID,
   getStorefrontSectionLabel,
+  isVirtualStorefrontSection,
   type StorefrontSectionId,
 } from '../../constants/categories'
 import {
@@ -254,10 +254,9 @@ export const CategoryProductRow = forwardRef<HTMLElement, CategoryProductRowProp
     },
     ref
   ) {
-    const subcategoryOptions =
-      category === CAMPAIGN_SECTION_ID
-        ? null
-        : getSubcategoriesForCategory(category as ProductCategory)
+    const subcategoryOptions = isVirtualStorefrontSection(category)
+      ? null
+      : getSubcategoriesForCategory(category as ProductCategory)
 
     const sectionRef = useRef<HTMLElement | null>(null)
 

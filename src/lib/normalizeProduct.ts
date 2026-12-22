@@ -110,6 +110,7 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
     deleted_at: row.deleted_at != null ? String(row.deleted_at) : null,
     is_hot: Boolean(row.is_hot),
     in_campaign: Boolean(row.in_campaign),
+    in_new_arrivals: Boolean(row.in_new_arrivals),
     requires_courier: Boolean(row.requires_courier),
     is_quick_add: Boolean(row.is_quick_add),
     is_studio_available: Boolean(row.is_studio_available),

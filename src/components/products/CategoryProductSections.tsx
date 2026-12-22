@@ -1,6 +1,7 @@
 import { useRef, type RefObject } from 'react'
 import {
   CAMPAIGN_SECTION_ID,
+  NEW_ARRIVALS_SECTION_ID,
   type StorefrontSectionId,
 } from '../../constants/categories'
 import type { ProductSubcategory } from '../../constants/productSubcategories'
@@ -9,6 +10,7 @@ import { CategoryProductRow } from './CategoryProductRow'
 
 interface CategoryProductSectionsProps {
   campaignProducts: Product[]
+  newArrivalProducts: Product[]
   productsByCategory: Record<ProductCategory, Product[]>
   categoriesToShow: ProductCategory[]
   sectionRefs: RefObject<Record<StorefrontSectionId, HTMLElement | null>>
@@ -46,9 +48,10 @@ function getSubcategorySelectHandler(
   return undefined
 }
 
-/** 典藏：活動置頂，其後手串／配飾／擺件／礦石分欄橫向卷軸 */
+/** 典藏：活動、新上架置頂，其後手串／配飾／擺件／礦石分欄橫向卷軸 */
 export function CategoryProductSections({
   campaignProducts,
+  newArrivalProducts,
   productsByCategory,
   categoriesToShow,
   sectionRefs,
@@ -70,6 +73,15 @@ export function CategoryProductSections({
           }}
           category={CAMPAIGN_SECTION_ID}
           products={campaignProducts}
+        />
+      )}
+      {newArrivalProducts.length > 0 && (
+        <CategoryProductRow
+          ref={(node) => {
+            sectionRefs.current[NEW_ARRIVALS_SECTION_ID] = node
+          }}
+          category={NEW_ARRIVALS_SECTION_ID}
+          products={newArrivalProducts}
         />
       )}
       {categoriesToShow.map((categoryId) => (
@@ -100,10 +112,11 @@ export function CategoryProductSections({
   )
 }
 
-/** 品類區塊 ref 容器（含活動專區） */
+/** 品類區塊 ref 容器（含活動／新上架專區） */
 export function useCategorySectionRefs() {
   return useRef<Record<StorefrontSectionId, HTMLElement | null>>({
     [CAMPAIGN_SECTION_ID]: null,
+    [NEW_ARRIVALS_SECTION_ID]: null,
     手串: null,
     配飾: null,
     擺件: null,

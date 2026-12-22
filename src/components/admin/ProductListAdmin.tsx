@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   CAMPAIGN_SECTION_ID,
+  NEW_ARRIVALS_SECTION_ID,
   getProductCategoryLabel,
   PRODUCT_CATEGORIES,
 } from '../../constants/categories'
@@ -20,11 +21,16 @@ import { useAdminSession } from '../../hooks/useAdminSession'
 import { GlassPanel } from '../ui/GlassPanel'
 import { HotProductBadge } from '../products/HotProductBadge'
 
-type AdminCategoryFilter = 'all' | typeof CAMPAIGN_SECTION_ID | ProductCategory
+type AdminCategoryFilter =
+  | 'all'
+  | typeof CAMPAIGN_SECTION_ID
+  | typeof NEW_ARRIVALS_SECTION_ID
+  | ProductCategory
 
 const ADMIN_CATEGORY_FILTERS: { id: AdminCategoryFilter; label: string }[] = [
   { id: 'all', label: '全部' },
   { id: CAMPAIGN_SECTION_ID, label: CAMPAIGN_SECTION_ID },
+  { id: NEW_ARRIVALS_SECTION_ID, label: NEW_ARRIVALS_SECTION_ID },
   ...PRODUCT_CATEGORIES.map((cat) => ({ id: cat.id, label: cat.label })),
 ]
 
@@ -77,6 +83,11 @@ export function ProductListAdmin({
     [products]
   )
 
+  const newArrivalProducts = useMemo(
+    () => sortProducts(products.filter((product) => product.in_new_arrivals)),
+    [products]
+  )
+
   const visibleProducts = useMemo(() => {
     if (activeFilter === 'all') {
       return sortProducts(products)
@@ -84,8 +95,17 @@ export function ProductListAdmin({
     if (activeFilter === CAMPAIGN_SECTION_ID) {
       return campaignProducts
     }
+    if (activeFilter === NEW_ARRIVALS_SECTION_ID) {
+      return newArrivalProducts
+    }
     return productsByCategory[activeFilter]
-  }, [activeFilter, products, productsByCategory, campaignProducts])
+  }, [
+    activeFilter,
+    products,
+    productsByCategory,
+    campaignProducts,
+    newArrivalProducts,
+  ])
 
   const handleMarkSold = async (id: string) => {
     if (!confirm('確定將此商品標記為已售出？')) return
@@ -144,6 +164,11 @@ export function ProductListAdmin({
           {p.in_campaign && (
             <span className="rounded-full border border-amber-glow/40 bg-amber-glow/10 px-2 py-0.5 text-[10px] tracking-wide text-amber-glow">
               活動
+            </span>
+          )}
+          {p.in_new_arrivals && (
+            <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[10px] tracking-wide text-emerald-300">
+              新上架
             </span>
           )}
           {(p.requires_courier ||
@@ -298,7 +323,7 @@ export function ProductListAdmin({
     <GlassPanel className="p-6">
       <h3 className="font-display text-xl text-amber-glow">現有商品</h3>
       <p className="mt-1 text-xs text-white/40">
-        切換品類／活動檢視 · 各品類內熱門置頂 · 熱門／一般商品皆可上移／下移
+        切換品類／活動／新上架檢視 · 各品類內熱門置頂 · 熱門／一般商品皆可上移／下移
       </p>
       {viewStatsError && (
         <p className="mt-2 text-xs text-amber-glow/80">
@@ -317,7 +342,9 @@ export function ProductListAdmin({
               ? products.length
               : filter.id === CAMPAIGN_SECTION_ID
                 ? campaignProducts.length
-                : productsByCategory[filter.id].length
+                : filter.id === NEW_ARRIVALS_SECTION_ID
+                  ? newArrivalProducts.length
+                  : productsByCategory[filter.id].length
 
           return (
             <button
@@ -341,7 +368,9 @@ export function ProductListAdmin({
         <p className="mt-6 text-center text-sm text-white/40">
           {activeFilter === CAMPAIGN_SECTION_ID
             ? '目前沒有標記為活動的商品'
-            : '此品類尚無商品'}
+            : activeFilter === NEW_ARRIVALS_SECTION_ID
+              ? '目前沒有標記為新上架的商品'
+              : '此品類尚無商品'}
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-white/5">
